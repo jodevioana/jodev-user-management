@@ -1,0 +1,84 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: user-service
+  
+  cache:
+    type: caffeine
+    cache-names:
+      - userListCache
+      - userFilterCache
+  
+  datasource:
+    url: jdbc:mysql://mysql:3306/userdb?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+    username: ${DB_USERNAME:user}
+    password: ${DB_PASSWORD:password}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+  
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: false
+    properties:
+      hibernate:
+        format_sql: true
+  
+  rabbitmq:
+    host: ${RABBITMQ_HOST:rabbitmq}
+    port: ${RABBITMQ_PORT:5672}
+    username: ${RABBITMQ_USERNAME:guest}
+    password: ${RABBITMQ_PASSWORD:guest}
+    virtual-host: ${RABBITMQ_VHOST:/}
+
+logging:
+  pattern:
+    level: "%5p [${spring.application.name:},%X{correlationId:-},%X{userId:-}]"
+  level:
+    root: INFO
+    com.jodev.userservice: INFO
+    org.springframework.amqp: INFO
+    org.hibernate.SQL: INFO
+    org.hibernate.type.descriptor.sql.BasicBinder: INFO
+
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+    operationsSorter: method
+    tagsSorter: alpha
+    display-request-duration: true
+    doc-expansion: none
+    tryItOutEnabled: true
+
+management:
+  endpoints:
+    web:
+      base-path: "/actuator"
+      exposure:
+        include: "*"
+  endpoint:
+    health:
+      show-details: always
+
+userservice:
+  messaging:
+    users-queue: users
+    outbox:
+      max-retries: 3
+      processing-timeout-minutes: 5
+      polling-interval-cron: "0/1 * * * * *"
+      polling-failed-interval-cron: "* 0/5 * * * *"
+      cleanupRetentionDays: 7  # Keep messages for 7 days
+      cleanupIntervalCron: "0 0 1 * * ?"
+
+cache:
+  user-list:
+    max-size: 1000  # Maximum number of entries in the user list cache
+    expire-after-write: 30  # Time in minutes after which entries are expired
+  user-filter:
+    max-size: 500   # Maximum number of entries in the user filter cache
+    expire-after-write: 15  # Time in minutes after which entries are expired
+
